@@ -9,7 +9,7 @@
      "Background settings" link in the footer opens them.
      ====================================================================== */
   var INLINE_SETTINGS = ``;   // <- paste exported JSON here
-  var SETTINGS_URL = null;    // <- or the path of the exported JSON file
+  var SETTINGS_URL = 'turing-settings.json';    // <- or the path of the exported JSON file
   /* ====================================================================== */
 
   var cfg={feed:.037,kill:.06,dv:.5,speed:6,brush:10,power:1.3,field:1,scroll:1,elem:1.2,contrast:1.3,intensity:.85};
