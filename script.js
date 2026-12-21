@@ -9,7 +9,7 @@
      "Background settings" link in the footer opens them.
      ====================================================================== */
   var INLINE_SETTINGS = ``;   // <- paste exported JSON here
-  var SETTINGS_URL = 'turing-settings.json';    // <- or the path of the exported JSON file
+  var SETTINGS_URL = null;    // <- or the path of the exported JSON file
   /* ====================================================================== */
 
   var cfg={feed:.037,kill:.06,dv:.5,speed:6,brush:10,power:1.3,field:1,scroll:1,elem:1.2,contrast:1.3,intensity:.85};
@@ -24,7 +24,10 @@
   var W=288,H,U,V,U2,V2,Fm,img,px;
   var mq=window.matchMedia('(prefers-color-scheme: dark)');
   var flip=false;
-  function aspectH(){return Math.max(120,Math.min(420,Math.round(W*innerHeight/Math.max(1,innerWidth))))}
+  /* the canvas is pinned to the large viewport, so mobile toolbars showing/hiding never resize or shift it */
+  function vh(){return cv.clientHeight||innerHeight}
+  function vw(){return cv.clientWidth||innerWidth}
+  function aspectH(){return Math.max(120,Math.min(420,Math.round(W*vh()/Math.max(1,vw()))))}
   function alloc(){
     H=aspectH();cv.width=W;cv.height=H;
     U=new Float32Array(W*H);V=new Float32Array(W*H);U2=new Float32Array(W*H);V2=new Float32Array(W*H);Fm=new Float32Array(W*H);
@@ -53,10 +56,10 @@
   /* page elements act as pointers while scrolling: their leading edge stamps the pattern */
   var els=[].slice.call(document.querySelectorAll('h1,h2,h3,.lead,.card,.panel,.cta'));
   function stampElements(ev,dir){
-    var kx=W/innerWidth,ky=H/innerHeight,rad=Math.max(2,cfg.brush*.3),s=cfg.elem*ev*cfg.power*.7;
+    var kx=W/vw(),ky=H/vh(),rad=Math.max(2,cfg.brush*.3),s=cfg.elem*ev*cfg.power*.7;
     for(var e=0;e<els.length;e++){
       var r=els[e].getBoundingClientRect();
-      if(r.width===0||r.bottom<0||r.top>innerHeight)continue;
+      if(r.width===0||r.bottom<0||r.top>vh())continue;
       var y=(dir>0?r.top:r.bottom)*ky;if(y<-rad||y>H+rad)continue;
       var x0=Math.max(r.left,0)*kx,x1=Math.min(r.right,innerWidth)*kx,n=Math.max(1,Math.ceil((x1-x0)/(rad*.9)));
       for(var j=0;j<=n;j++){var x=x0+(x1-x0)*j/n;blob(x,y,rad,s);if(j%3===0)field(x,y,rad*2.2,cfg.field*ev)}
@@ -89,7 +92,7 @@
   /* input: pointer and scroll */
   var mx=-1,my=-1,mspeed=0;
   addEventListener('pointermove',function(e){
-    var gx=e.clientX/innerWidth*W,gy=e.clientY/innerHeight*H;
+    var gx=e.clientX/vw()*W,gy=e.clientY/vh()*H;
     if(mx<0){mx=gx;my=gy}
     var dx=gx-mx,dy=gy-my,dist=Math.sqrt(dx*dx+dy*dy);
     mspeed=Math.min(1,dist/14);
@@ -101,7 +104,7 @@
     mx=gx;my=gy;
   },{passive:true});
   addEventListener('pointerleave',function(){mx=-1});
-  addEventListener('pointerdown',function(e){blob(e.clientX/innerWidth*W,e.clientY/innerHeight*H,cfg.brush*1.2,1)});
+  addEventListener('pointerdown',function(e){blob(e.clientX/vw()*W,e.clientY/vh()*H,cfg.brush*1.2,1)});
   var lastY=scrollY,svel=0,prevY=scrollY,evel=0;
   addEventListener('scroll',function(){var d=scrollY-lastY;lastY=scrollY;svel+=d*.35},{passive:true});
   function progress(){var m=document.documentElement.scrollHeight-innerHeight;return m>0?scrollY/m:0}
@@ -132,6 +135,34 @@
   document.getElementById('reseed').onclick=seed;
   document.getElementById('clear').onclick=function(){U.fill(1);V.fill(0);Fm.fill(0)};
   document.getElementById('inv').onclick=function(){flip=!flip};
+
+  /* block pinch-zoom on touch screens so the fixed background stays put (page text still scrolls) */
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()})});
+  document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+
+  /* background "screenshot": exports ONE seamless tile of the pattern as PNG.
+     The simulation wraps around at its edges (a torus), so the tile repeats without visible seams.
+     Upscaled 4x with wrap-aware bilinear sampling; full contrast, without the page-opacity setting. */
+  function saveBlob(name,blob){
+    var viaLink=function(){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()};
+    if(window.claude&&claude.use){claude.use('downloads').then(function(d){if(d)d.save({filename:name,data:blob}).catch(function(){});else viaLink()},viaLink)}else viaLink();
+  }
+  document.getElementById('shot').onclick=function(){
+    var b=this,S=4,tw=W*S,th=H*S,out=document.createElement('canvas');out.width=tw;out.height=th;
+    var o=out.getContext('2d'),im=o.createImageData(tw,th),p=new Uint32Array(im.data.buffer);
+    var c=cfg.contrast*3.4*255,inv=mq.matches?flip:!flip,xa=new Int32Array(tw),xb=new Int32Array(tw),tx=new Float32Array(tw);
+    for(var x=0;x<tw;x++){var fx=(x+.5)/S-.5,x0=Math.floor(fx);tx[x]=fx-x0;xa[x]=((x0%W)+W)%W;xb[x]=(((x0+1)%W)+W)%W}
+    for(var y=0;y<th;y++){
+      var fy=(y+.5)/S-.5,y0=Math.floor(fy),ty=fy-y0,ra=(((y0%H)+H)%H)*W,rb=((((y0+1)%H)+H)%H)*W;
+      for(var x2=0;x2<tw;x2++){
+        var t=tx[x2],v=(V[ra+xa[x2]]*(1-t)+V[ra+xb[x2]]*t)*(1-ty)+(V[rb+xa[x2]]*(1-t)+V[rb+xb[x2]]*t)*ty;
+        var g=v*c;g=g>255?255:g<0?0:g|0;if(inv)g=255-g;
+        p[y*tw+x2]=0xff000000|(g<<16)|(g<<8)|g;
+      }
+    }
+    o.putImageData(im,0,0);
+    out.toBlob(function(blob){if(!blob)return;saveBlob('turing-background-tile.png',blob);b.textContent='Saved';setTimeout(function(){b.textContent='Save background'},1500)},'image/png');
+  };
 
   /* settings export / import */
   function settingsObj(){var o={};defs.forEach(function(d){o[d[0]]=+cfg[d[0]].toFixed(4)});return{version:1,settings:o,flipTones:flip}}
