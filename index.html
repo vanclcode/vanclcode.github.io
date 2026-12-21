@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skin Deep – a living Turing background</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🐆%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<main>
+  <section>
+    <h1>Skin<br>deep.</h1>
+    <p class="lead">The pattern behind this page is not an image. It’s a chemical simulation, running live, and it responds to you.</p>
+    <p>Move your pointer across the page to disturb it. Scroll, and the headings and cards drag the pattern along with them.<span class="hint"> Open the controls at the bottom right to change the rules.</span></p>
+    <button class="cta hint" id="cta">Open the controls</button>
+  </section>
+  <section>
+    <div class="panel">
+      <h2>Two chemicals, one rule</h2>
+      <p>Alan Turing proposed in 1952 that stripes and spots on animals could emerge from two substances that spread at different speeds. One feeds itself and the other eats it.</p>
+      <p>This page runs the Gray-Scott version of that idea on a small grid, and stretches the result across your screen.</p>
+    </div>
+  </section>
+  <section>
+    <h2>What the sliders change</h2>
+    <div class="grid">
+      <div class="card"><h3>Feed and kill</h3><p>Decide which pattern family appears: spots, worms, mazes or coral. Small changes matter a lot.</p></div>
+      <div class="card"><h3>Diffusion ratio</h3><p>How much faster the inhibitor spreads. It sets the scale and sharpness of the pattern.</p></div>
+      <div class="card"><h3>Pointer</h3><p>Your pointer injects fresh chemical. Faster movement deposits more, along the whole path.</p></div>
+      <div class="card"><h3>Scroll</h3><p>Scroll position slowly bends the kill rate. Scroll speed pulses the feed rate, and every heading and card stamps the pattern as it slides past, like a pointer.</p></div>
+    </div>
+  </section>
+  <section>
+    <div class="panel">
+      <h2>Try a recipe</h2>
+      <p>Presets are in the controls: Spots, Worms, Maze and Coral. Pick one, then scroll the page and watch it migrate toward its neighbours.</p>
+      <p>If the pattern dies out, press Reseed. Some parameter pairs have no stable state, and that’s part of the fun.</p>
+    </div>
+  </section>
+  <section>
+    <h2>Nothing here is random decoration</h2>
+    <p>The only “design” is the rule set. Every curve and gap comes from local interactions between neighbouring cells.</p>
+  </section>
+</main>
+<footer class="ui">A sample page. Grid simulated on the CPU at low resolution and smoothed by the browser. <a href="#" id="flink" hidden>Background settings</a></footer>
+
+<div id="dock">
+  <button id="tog" aria-expanded="false" aria-controls="ctl">Controls</button>
+  <div id="ctl" class="panel">
+    <div class="btns" id="presets"></div>
+    <div id="sliders"></div>
+    <div class="btns"><button id="reseed">Reseed</button><button id="clear">Clear</button><button id="inv">Flip tones</button><button id="export">Export JSON</button></div>
+    <div id="exp"><textarea id="json" readonly aria-label="Exported settings JSON"></textarea><div class="btns"><button id="copy">Copy</button><button id="dl">Download file</button></div></div>
+    <div id="live"></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

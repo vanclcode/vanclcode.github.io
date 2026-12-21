@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "settings": {
+    "feed": 0.0325,
+    "kill": 0.0595,
+    "dv": 0.46,
+    "speed": 10,
+    "brush": 36,
+    "power": 0.95,
+    "field": 0.7,
+    "scroll": 0,
+    "elem": 0.2,
+    "contrast": 0.95,
+    "intensity": 0.55
+  },
+  "flipTones": false
+}
